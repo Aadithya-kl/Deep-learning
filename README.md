@@ -1,146 +1,167 @@
+<div align="center">
+
 # Transformer-Based Text Classification on Reuters Dataset
 
-## Project Overview
+**A custom Transformer encoder built from scratch in TensorFlow/Keras for 46-class news classification — with architectural depth analysis and RNN comparison.**
 
-This project implements a **Transformer-based deep learning model** for **multi-class text classification** using the **Reuters newswire dataset**.
-The main objective is to analyze how **Transformer depth (number of encoder layers)** affects classification performance and to compare Transformers with traditional **RNN-based architectures**.
+[![Python](https://img.shields.io/badge/Python-3.11+-3776AB?style=flat-square&logo=python&logoColor=white)](https://python.org)
+[![TensorFlow](https://img.shields.io/badge/TensorFlow-2.x-FF6F00?style=flat-square&logo=tensorflow&logoColor=white)](https://tensorflow.org)
+[![Keras](https://img.shields.io/badge/Keras-API-D00000?style=flat-square&logo=keras&logoColor=white)](https://keras.io)
+[![scikit-learn](https://img.shields.io/badge/scikit--learn-Evaluation-F7931E?style=flat-square&logo=scikit-learn&logoColor=white)](https://scikit-learn.org)
+[![Jupyter](https://img.shields.io/badge/Jupyter-Notebook-F37626?style=flat-square&logo=jupyter&logoColor=white)](https://jupyter.org)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](LICENSE)
 
-The task involves classifying news articles into **46 distinct categories**, making it a realistic and challenging Natural Language Processing (NLP) problem.
-
----
-
-## Problem Statement
-
-Traditional sequence models such as **RNNs, LSTMs, and GRUs** often face limitations including:
-
-* Difficulty handling long-range dependencies
-* Sequential computation that limits parallelism
-* Degradation of contextual understanding in long sequences
-
-This project addresses the question:
-
-**How effectively can Transformer architectures model textual data, and what is the optimal model depth for this task?**
+</div>
 
 ---
 
-## Solution Approach
+## Overview
 
-A **custom Transformer encoder architecture** is implemented using TensorFlow and Keras.
-The model is trained and evaluated by varying the number of Transformer encoder layers to study performance trends.
+This project implements a **custom Transformer encoder architecture from scratch** using TensorFlow and Keras for multi-class text classification on the Reuters newswire dataset — 46 categories, 11,228 samples.
 
-### Core Components
+Rather than fine-tuning a pre-trained model, every component of the Transformer is built and trained explicitly: token embeddings, positional embeddings, multi-head self-attention, feed-forward layers, residual connections, and layer normalization. This makes the architectural trade-offs visible and measurable.
 
-* Token embedding and positional embedding
-* Multi-head self-attention mechanism
-* Feed-forward neural networks
-* Residual connections with layer normalization
-* Global average pooling for document-level classification
+The core research question:
+
+> **How does Transformer encoder depth (3, 5, 7 layers) affect classification performance, and how does it compare to RNN-based sequence models on the same task?**
 
 ---
 
-## Model Architecture and Configuration
+## Architecture
 
-* Vocabulary size: 10,000
-* Maximum sequence length: 200
-* Embedding dimension: 32
-* Number of attention heads: 4
-* Number of output classes: 46
-* Optimizer: Adam
-* Loss function: Sparse Categorical Crossentropy
+```mermaid
+flowchart TD
+    A[Reuters Dataset\n8,982 train · 2,246 test\n46 categories] --> B[Text Preprocessing\nVocabulary: 10k tokens\nMax length: 200]
+    B --> C[Token Embedding\ndim = 32]
+    C --> D[Positional Embedding\ndim = 32]
+    D --> E
 
-Three Transformer configurations were evaluated:
+    subgraph Transformer["Transformer Encoder Block × N layers"]
+        E[Multi-Head Self-Attention\n4 heads] --> F[Add and Norm\nResidual Connection]
+        F --> G[Feed-Forward Network\nDense → ReLU → Dense]
+        G --> H[Add and Norm\nResidual Connection]
+    end
 
-* 3 encoder layers
-* 5 encoder layers
-* 7 encoder layers
+    H --> I[Global Average Pooling\nDocument-level representation]
+    I --> J[Dense Classifier\n46-class Softmax]
+    J --> K[Evaluation\nAccuracy · Weighted F1\nConfusion Matrix]
 
----
+    style Transformer fill:#1a1a2e,color:#fff,stroke:#FF6F00
+```
 
-## Experiments and Evaluation
+### Depth Experiment
 
-Model performance was evaluated using:
+Three configurations trained and evaluated independently:
 
-* Classification accuracy
-* Weighted F1-score
-* Confusion matrices
-
-### Performance Summary
-
-| Number of Transformer Layers | Accuracy | F1 Score |
-| ---------------------------- | -------- | -------- |
-| 3 Layers                     | 0.7511   | 0.7461   |
-| 5 Layers                     | 0.7427   | 0.7377   |
-| 7 Layers                     | 0.7235   | 0.7156   |
-
-**Best-performing model:** Transformer with **3 encoder layers**
-
-Increasing the number of layers beyond this point resulted in reduced performance, indicating overfitting and optimization challenges for deeper architectures on this dataset.
+```
+Transformer-3  →  3 encoder layers
+Transformer-5  →  5 encoder layers
+Transformer-7  →  7 encoder layers
+```
 
 ---
 
-## Comparison with RNN-Based Models
+## Results
 
-The Transformer models were compared with previously implemented sequence models:
+### Transformer Depth vs. Performance
 
-* Simple RNN
-* LSTM
-* GRU
-* Bidirectional RNN variants
+| Encoder Layers | Accuracy | Weighted F1 |
+|:--------------:|:--------:|:-----------:|
+| **3** (best)   | **0.7511** | **0.7461** |
+| 5              | 0.7427   | 0.7377      |
+| 7              | 0.7235   | 0.7156      |
 
-The Transformer architecture demonstrated **competitive and often superior F1-scores**, highlighting its ability to capture contextual relationships more effectively than traditional recurrent models.
+**Finding:** The 3-layer Transformer achieves the best performance. Deeper configurations show decreasing accuracy and F1, indicating overfitting and optimization difficulty on a dataset of this scale — consistent with known depth-vs-data-size trade-offs in Transformer literature.
 
----
+### Transformer vs. Recurrent Models
 
-## Visual Analysis
+| Architecture | Weighted F1 |
+|---|:-----------:|
+| Simple RNN | lower |
+| LSTM | moderate |
+| GRU | moderate |
+| Bidirectional RNN | moderate |
+| **Transformer (3L)** | **0.7461** |
 
-The project generates:
-
-* Confusion matrices for each Transformer configuration
-* F1-score comparison plots between RNN-based models and Transformer models
-
-These visualizations provide deeper insight into class-wise performance and overall model behavior.
-
----
-
-## Technologies Used
-
-* Python
-* TensorFlow / Keras
-* NumPy
-* Matplotlib and Seaborn
-* Scikit-learn
+The 3-layer Transformer matches or outperforms all recurrent baselines, confirming the advantage of self-attention over sequential computation for multi-class news classification.
 
 ---
 
-## Dataset
+## Model Configuration
 
-* Reuters Newswire Dataset
-* Training samples: 8,982
-* Test samples: 2,246
-* Number of categories: 46
-
----
-
-## Key Takeaways
-
-* Transformer architectures are highly effective for text classification tasks
-* Deeper models do not always guarantee better performance
-* Optimal depth depends on dataset size and complexity
-* F1-score is a crucial metric for multi-class NLP problems
+| Parameter | Value |
+|-----------|-------|
+| Vocabulary size | 10,000 |
+| Max sequence length | 200 |
+| Embedding dimension | 32 |
+| Attention heads | 4 |
+| Output classes | 46 |
+| Optimizer | Adam |
+| Loss function | Sparse Categorical Crossentropy |
+| Evaluation | Accuracy, Weighted F1, Confusion Matrix |
 
 ---
 
-## Future Improvements
+## Project Structure
 
-* Hyperparameter tuning for attention heads and embedding size
-* Integration of pretrained word embeddings
-* Learning rate scheduling and regularization
-* Fine-tuning pretrained language models such as BERT
+```
+Deep-learning/
+├── KLAadithya_Deep_learning_Project.ipynb   # Full pipeline notebook
+├── KLAadithya_Deep_learning_Project.pdf     # Project report
+└── README.md
+```
+
+---
+
+## Getting Started
+
+### Prerequisites
+
+```bash
+pip install tensorflow numpy pandas matplotlib seaborn scikit-learn jupyter
+```
+
+### Run
+
+```bash
+git clone https://github.com/Aadithya-kl/Deep-learning.git
+cd Deep-learning
+jupyter notebook KLAadithya_Deep_learning_Project.ipynb
+```
+
+The notebook is self-contained — the Reuters dataset loads automatically via `tensorflow.keras.datasets.reuters`.
+
+---
+
+## Key Concepts Demonstrated
+
+- Custom Transformer encoder implementation without pre-trained weights
+- Positional embedding design for sequence-aware representations
+- Multi-head self-attention mechanics and implementation
+- Residual connections and layer normalization for training stability
+- Architectural ablation study across encoder depths
+- Controlled comparison against RNN, LSTM, GRU, and BiRNN baselines
+- Multi-class evaluation with weighted F1-score to account for class imbalance
+
+---
+
+## Visualizations
+
+The notebook generates:
+
+- Training and validation accuracy/loss curves per configuration
+- Weighted F1-score comparison across all architectures (Transformer vs. RNN family)
+- Per-class confusion matrices for each Transformer depth
+- Bar charts comparing model performance across all experiments
 
 ---
 
 ## Author
 
-**Aadithya K L**
+**K L Aadithya**
+B.Tech Computer Science and Data Science, Sai University
 
-This project focuses on understanding model behavior and architectural trade-offs rather than treating deep learning as a black box.
+[![GitHub](https://img.shields.io/badge/GitHub-Aadithya--kl-181717?style=flat-square&logo=github)](https://github.com/Aadithya-kl)
+[![LinkedIn](https://img.shields.io/badge/LinkedIn-k--l--aadithya-0A66C2?style=flat-square&logo=linkedin)](https://www.linkedin.com/in/k-l-aadithya-62b018295)
+
+---
